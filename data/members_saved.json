@@ -42,8 +42,4 @@
   "taxId" : "10011",
   "fullName" : "David King",
   "birthDate" : "1996-01-25"
-}, {
-  "taxId" : "20001",
-  "fullName" : "New Member",
-  "birthDate" : "2000-05-10"
 } ]

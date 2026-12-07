@@ -3,10 +3,9 @@ package ua.fitness;
 import ua.fitness.model.*;
 import ua.fitness.repository.*;
 import ua.fitness.storage.*;
+import ua.fitness.api.ApiServer;
 import jakarta.validation.*;
-import java.time.LocalDate;
-import java.io.IOException;
-import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,7 +15,6 @@ public class Main {
     public static void main(String[] args) {
         try(ValidatorFactory factory=Validation.buildDefaultValidatorFactory()) {
             AppConfig config=AppConfig.load();
-            DataLoader loader=new DataLoader(factory.getValidator());
 
             MemberRepository members=new MemberRepository();
             MembershipPassRepository passes=new MembershipPassRepository();
@@ -24,40 +22,58 @@ public class Main {
             FileStorage<Member> memberStorage=new FileStorage<>(Member.class);
             FileStorage<MembershipPass> passStorage=new FileStorage<>(MembershipPass.class);
 
-            System.out.println("\nЗавантаження клієнтів:");
-            printResult(loader.load(config.getPath("members.file"),memberStorage,members));
+            Validator validator=factory.getValidator();
+            DataLoader loader=new DataLoader(validator);
 
-            System.out.println("\nЗавантаження абонементів:");
-            printResult(loader.load(config.getPath("passes.file"),passStorage,passes));
+            LoadResult memberResult=loader.load(
+                    config.getPath("members.file"),memberStorage,members);
 
-            System.out.println("\nПеревірка пошкодженого файлу:");
-            printResult(loader.load(config.getPath("broken.file"),memberStorage,new MemberRepository()));
+            LoadResult passResult=loader.load(
+                    config.getPath("passes.file"),passStorage,passes);
 
-            System.out.println("\nЗміна репозиторію:");
-            members.add(new Member("20001","New Member",LocalDate.of(2000,5,10)));
+            System.out.println("Клієнти: "+memberResult);
+            System.out.println("Абонементи: "+passResult);
 
-            Path output=config.getPath("members.output");
-            memberStorage.save(output,members.findAll());
-            log.info("Saved {} members to {}",members.findAll().size(),output);
+            ApiServer server=new ApiServer(config.getPort(),members,passes,validator);
+            AtomicBoolean stopped=new AtomicBoolean(false);
 
-            System.out.println("\nПовторне завантаження:");
-            MemberRepository restored=new MemberRepository();
-            printResult(loader.load(output,memberStorage,restored));
+            Runnable shutdown=()->{
+                if(!stopped.compareAndSet(false,true)) return;
 
-            System.out.println("Дані збігаються: "+members.findAll().equals(restored.findAll()));
+                try {
+                    server.stop();
+                    memberStorage.save(config.getPath("members.output"),members.findAll());
+                    passStorage.save(config.getPath("passes.output"),passes.findAll());
+                    log.info("Repositories saved");
+                } catch(Exception e) {
+                    log.error("Shutdown error",e);
+                }
+            };
 
-            log.info("Application finished successfully");
-        } catch(IOException | IllegalArgumentException e) {
+            server.start();
+
+            Thread hook=new Thread(shutdown);
+            Runtime.getRuntime().addShutdownHook(hook);
+
+            String address="http://127.0.0.1:"+server.port();
+
+            log.info("Server started: {}",address);
+            System.out.println("Сервер: "+address);
+            System.out.println("Клієнти: "+address+"/api/members");
+            System.out.println("Абонементи: "+address+"/api/passes");
+            System.out.println("Натисніть Enter для завершення");
+
+            try {
+                System.in.read();
+            } finally {
+                shutdown.run();
+                try {
+                    Runtime.getRuntime().removeShutdownHook(hook);
+                } catch(IllegalStateException ignored) {}
+            }
+
+        } catch(Exception e) {
             log.error("Application error",e);
         }
-    }
-
-    private static void printResult(LoadResult result) {
-        System.out.println("Прочитано: "+result.read());
-        System.out.println("Додано: "+result.added());
-        System.out.println("Відкинуто: "+result.rejected().size());
-
-        result.rejected().forEach(r->
-                System.out.println("Запис "+r.number()+": "+r.problems()));
     }
 }

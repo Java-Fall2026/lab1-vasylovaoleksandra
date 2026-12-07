@@ -1,0 +1,100 @@
+---
+- passCode: "P01"
+  member:
+    taxId: "10001"
+    fullName: "Anna Smith"
+    birthDate: "2003-05-15"
+  type: "PREMIUM"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 1500.0
+- passCode: "P02"
+  member:
+    taxId: "10002"
+    fullName: "Kate Green"
+    birthDate: "2000-03-10"
+  type: "STANDARD"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 1000.0
+- passCode: "P03"
+  member:
+    taxId: "10003"
+    fullName: "John Brown"
+    birthDate: "1998-07-12"
+  type: "VIP"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 2500.0
+- passCode: "P04"
+  member:
+    taxId: "10004"
+    fullName: "Maria Black"
+    birthDate: "2001-09-20"
+  type: "STUDENT"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 800.0
+- passCode: "P05"
+  member:
+    taxId: "10005"
+    fullName: "Alex White"
+    birthDate: "1995-06-11"
+  type: "PREMIUM"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 1600.0
+- passCode: "P06"
+  member:
+    taxId: "10006"
+    fullName: "Emma Wilson"
+    birthDate: "2002-02-18"
+  type: "STANDARD"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 1100.0
+- passCode: "P07"
+  member:
+    taxId: "10007"
+    fullName: "Mark Taylor"
+    birthDate: "1999-04-24"
+  type: "VIP"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 2600.0
+- passCode: "P08"
+  member:
+    taxId: "10008"
+    fullName: "Olivia Clark"
+    birthDate: "2004-08-15"
+  type: "STUDENT"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 750.0
+- passCode: "P09"
+  member:
+    taxId: "10009"
+    fullName: "Daniel Hall"
+    birthDate: "1997-10-19"
+  type: "PREMIUM"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 1550.0
+- passCode: "P10"
+  member:
+    taxId: "10010"
+    fullName: "Sofia Lewis"
+    birthDate: "2003-12-14"
+  type: "STANDARD"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 1050.0
+- passCode: "P11"
+  member:
+    taxId: "10011"
+    fullName: "David King"
+    birthDate: "1996-01-25"
+  type: "VIP"
+  startDate: "2026-12-01"
+  endDate: "2026-12-31"
+  price: 2400.0

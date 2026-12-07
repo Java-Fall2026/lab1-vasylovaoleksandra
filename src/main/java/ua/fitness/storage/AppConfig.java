@@ -21,10 +21,21 @@ public class AppConfig {
         return new AppConfig(properties);
     }
 
-    public Path getPath(String key) {
+    public String get(String key) {
         String value=properties.getProperty(key);
         if(value==null || value.isBlank())
             throw new IllegalArgumentException("Missing property: "+key);
-        return Path.of(value.trim());
+        return value.trim();
+    }
+
+    public Path getPath(String key) {
+        return Path.of(get(key));
+    }
+
+    public int getPort() {
+        int port=Integer.parseInt(get("server.port"));
+        if(port<0 || port>65535)
+            throw new IllegalArgumentException("Invalid server.port");
+        return port;
     }
 }
