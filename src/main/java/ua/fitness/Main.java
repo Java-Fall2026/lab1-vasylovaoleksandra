@@ -1,63 +1,73 @@
 package ua.fitness;
 
 import ua.fitness.model.*;
+import ua.fitness.repository.GenericRepository;
 import ua.fitness.loader.*;
-import ua.fitness.exception.InvalidDataException;
 import ua.fitness.util.FitnessUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import java.time.LocalDate;
-import java.util.List;
 
 public class Main {
-    private static final Logger log=LoggerFactory.getLogger(Main.class);
-
     public static void main(String[] args) {
-        log.info("Application started");
+        GenericRepository<Member> members=new GenericRepository<>(Member::taxId);
+        GenericRepository<Trainer> trainers=new GenericRepository<>(Trainer::trainerId);
+        GenericRepository<MembershipPass> passes=new GenericRepository<>(MembershipPass::passCode);
+        GenericRepository<WorkoutSession> sessions=new GenericRepository<>(
+                s->s.trainer().trainerId()+"|"+s.pass().passCode()+"|"+s.sessionDate());
 
-        System.out.println("\nLoading members:");
-        List<Member> members=MemberLoader.load("data/members.csv");
+        Member member=new Member("10001","Anna Smith",LocalDate.of(2003,5,15));
+        Trainer trainer=new Trainer("T01","Alex Brown",Specialty.GYM);
 
-        System.out.println("\nLoading trainers:");
-        List<Trainer> trainers=TrainerLoader.load("data/trainers.csv");
+        MembershipPass pass=new MembershipPass(
+                "P01",member,MembershipType.PREMIUM,
+                LocalDate.of(2026,12,1),
+                LocalDate.of(2026,12,31),1500);
 
-        System.out.println("\nMissing file:");
-        MemberLoader.load("data/missing.csv");
+        WorkoutSession session=new WorkoutSession(
+                trainer,pass,LocalDate.of(2026,12,10),60);
 
-        System.out.println("\nCustom exception:");
-        try {
-            MemberLoader.parseLine("10010,Anna,wrong-date",1);
-        } catch(InvalidDataException e) {
-            log.warn("Invalid member data: {}",e.getMessage());
-        }
+        System.out.println("\nAdding objects:");
+        members.add(member);
+        trainers.add(trainer);
+        passes.add(pass);
+        sessions.add(session);
 
-        if(!members.isEmpty() && !trainers.isEmpty()) {
-            Member member=members.get(0);
-            Trainer trainer=trainers.get(0);
+        System.out.println("\nAll objects:");
+        System.out.println(members.getAll());
+        System.out.println(trainers.getAll());
+        System.out.println(passes.getAll());
+        System.out.println(sessions.getAll());
 
-            MembershipPass pass=new MembershipPass(
-                    "P01",member,MembershipType.PREMIUM,
-                    LocalDate.of(2026,12,1),
-                    LocalDate.of(2026,12,31),1500);
+        System.out.println("\nSearch by identity:");
+        System.out.println(members.findByIdentity("10001").orElse(null));
+        System.out.println(trainers.findByIdentity("T01").orElse(null));
+        System.out.println(passes.findByIdentity("P01").orElse(null));
+        System.out.println(sessions.findByIdentity("T01|P01|2026-12-10").orElse(null));
 
-            log.info("Created membership pass: {}",pass);
+        System.out.println("\nDuplicate check:");
+        Member duplicate=new Member("10001","Kate Green",LocalDate.of(2000,3,10));
+        System.out.println("Added duplicate: "+members.add(duplicate));
+        System.out.println("Members count: "+members.getAll().size());
 
-            WorkoutSession session=new WorkoutSession(
-                    trainer,pass,LocalDate.of(2026,12,10),60);
+        System.out.println("\nMissing object:");
+        System.out.println(members.findByIdentity("99999"));
 
-            log.info("Created workout session: {}",session);
+        System.out.println("\nLoading CSV data:");
+        for(Member m:MemberLoader.load("data/members.csv"))
+            members.add(m);
+        for(Trainer t:TrainerLoader.load("data/trainers.csv"))
+            trainers.add(t);
 
-            System.out.println("\nDomain validation:");
-            try {
-                new WorkoutSession(trainer,pass,LocalDate.of(2026,12,10),10);
-            } catch(IllegalArgumentException e) {
-                log.warn("Invalid workout session: {}",e.getMessage());
-            }
+        System.out.println("\nRemoving objects:");
+        sessions.remove(session);
+        passes.remove(pass);
+        trainers.remove(trainer);
+        members.remove(member);
 
-            System.out.println("\nPass duration: "+FitnessUtils.passDurationDays(pass));
-            System.out.println("Price per day: "+FitnessUtils.formatMoney(FitnessUtils.pricePerDay(pass)));
-        }
+        System.out.println("\nRemaining members:");
+        System.out.println(members.getAll());
 
-        log.info("Application finished successfully");
+        System.out.println("\nCalculations:");
+        System.out.println("Pass duration: "+FitnessUtils.passDurationDays(pass));
+        System.out.println("Price per day: "+FitnessUtils.pricePerDay(pass));
     }
 }
