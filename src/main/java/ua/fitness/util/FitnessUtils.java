@@ -1,14 +1,12 @@
 package ua.fitness.util;
 
 import ua.fitness.model.MembershipPass;
+import ua.fitness.model.MembershipType;
+import ua.fitness.model.Specialty;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
 
 public final class FitnessUtils {
-    static final String[] SPECIALTIES={"YOGA","CROSSFIT","PILATES","GYM"};
-    static final String[] TYPES={"STANDARD","PREMIUM","VIP","STUDENT"};
-
     private FitnessUtils() {}
 
     public static <T> T requireNotNull(T value,String field) {
@@ -21,21 +19,6 @@ public final class FitnessUtils {
 
     public static double requirePositive(double value,String field) {
         return ValidationHelper.requirePositive(value,field);
-    }
-
-    private static String checkValue(String value,String field,String[] allowed) {
-        String normalized=FormatHelper.normalize(requireNotBlank(value,field));
-        for(String item:allowed)
-            if(item.equals(normalized)) return normalized;
-        throw new IllegalArgumentException(field+" must be one of "+Arrays.toString(allowed)+", got: "+value);
-    }
-
-    public static String validateSpecialty(String value) {
-        return checkValue(value,"Specialty",SPECIALTIES);
-    }
-
-    public static String validateType(String value) {
-        return checkValue(value,"Type",TYPES);
     }
 
     public static LocalDate validateBirthDate(LocalDate date) {
@@ -56,17 +39,13 @@ public final class FitnessUtils {
     public static LocalDate validateSessionDate(LocalDate date,MembershipPass pass) {
         requireNotNull(date,"Session date");
         requireNotNull(pass,"Pass");
-        if(date.isBefore(pass.getStartDate()) || date.isAfter(pass.getEndDate()))
-            throw new IllegalArgumentException("Session date must be between "+pass.getStartDate()+" and "+pass.getEndDate()+", got: "+date);
+        if(date.isBefore(pass.startDate()) || date.isAfter(pass.endDate()))
+            throw new IllegalArgumentException("Session date must be between "+pass.startDate()+" and "+pass.endDate()+", got: "+date);
         return date;
     }
 
     public static int validateDuration(int value) {
         return ValidationHelper.requireInRange(value,ValidationHelper.MIN_DURATION,ValidationHelper.MAX_DURATION,"Duration");
-    }
-
-    public static String capitalize(String value) {
-        return FormatHelper.capitalize(requireNotBlank(value,"Text"));
     }
 
     public static String formatMoney(double value) {
@@ -75,10 +54,30 @@ public final class FitnessUtils {
 
     public static long passDurationDays(MembershipPass pass) {
         requireNotNull(pass,"Pass");
-        return ChronoUnit.DAYS.between(pass.getStartDate(),pass.getEndDate());
+        return ChronoUnit.DAYS.between(pass.startDate(),pass.endDate());
     }
 
     public static double pricePerDay(MembershipPass pass) {
-        return pass.getPrice()/passDurationDays(pass);
+        return pass.price()/passDurationDays(pass);
+    }
+
+    public static String specialtyDescription(Specialty specialty) {
+        requireNotNull(specialty,"Specialty");
+        return switch(specialty) {
+            case YOGA -> "Yoga training";
+            case CROSSFIT -> "Crossfit training";
+            case PILATES -> "Pilates training";
+            case GYM -> "Strength training";
+        };
+    }
+
+    public static String membershipAccess(MembershipType type) {
+        requireNotNull(type,"Type");
+        return switch(type) {
+            case STANDARD -> "Gym access";
+            case PREMIUM -> "Gym and group training";
+            case VIP -> "Full access";
+            case STUDENT -> "Student gym access";
+        };
     }
 }
