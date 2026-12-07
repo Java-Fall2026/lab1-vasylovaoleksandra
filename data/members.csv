@@ -1,0 +1,7 @@
+taxId,fullName,birthDate
+10001,Anna Smith,2003-05-15
+10002,Kate Green,2000-03-10
+10003,John Brown,2020-01-01
+10004,,2002-06-12
+10005,Alex White,wrong-date
+10006,Maria Black,2001-09-20

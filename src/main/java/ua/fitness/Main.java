@@ -1,75 +1,63 @@
 package ua.fitness;
 
 import ua.fitness.model.*;
+import ua.fitness.loader.*;
+import ua.fitness.exception.InvalidDataException;
 import ua.fitness.util.FitnessUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.LocalDate;
+import java.util.List;
 
 public class Main {
+    private static final Logger log=LoggerFactory.getLogger(Main.class);
+
     public static void main(String[] args) {
-        Member member=new Member("10001","Anna Smith",LocalDate.of(2003,5,15));
-        Trainer trainer=new Trainer("T01","Alex Brown",Specialty.GYM);
+        log.info("Application started");
 
-        MembershipPass pass=new MembershipPass(
-                "P01",member,MembershipType.PREMIUM,
-                LocalDate.of(2026,12,1),
-                LocalDate.of(2026,12,31),1500);
+        System.out.println("\nLoading members:");
+        List<Member> members=MemberLoader.load("data/members.csv");
 
-        WorkoutSession session=new WorkoutSession(
-                trainer,pass,LocalDate.of(2026,12,10),60);
+        System.out.println("\nLoading trainers:");
+        List<Trainer> trainers=TrainerLoader.load("data/trainers.csv");
 
-        System.out.println("Record objects:");
-        System.out.println(member);
-        System.out.println(trainer);
-        System.out.println(pass);
-        System.out.println(session);
+        System.out.println("\nMissing file:");
+        MemberLoader.load("data/missing.csv");
 
-        System.out.println("\nRecord components:");
-        System.out.println("Name: "+member.fullName());
-        System.out.println("Specialty: "+trainer.specialty());
-        System.out.println("Pass type: "+pass.type());
-
-        System.out.println("\nEnum values:");
-        for(MembershipType type:MembershipType.values()) {
-            System.out.println(type+": "+type.getPriceFactor());
-        }
-
-        for(Specialty specialty:Specialty.values()) {
-            System.out.println(specialty);
-        }
-
-        System.out.println("\nInvalid enum value:");
+        System.out.println("\nCustom exception:");
         try {
-            MembershipType.valueOf("UNKNOWN");
-        } catch(IllegalArgumentException e) {
-            System.out.println(e.getMessage());
+            MemberLoader.parseLine("10010,Anna,wrong-date",1);
+        } catch(InvalidDataException e) {
+            log.warn("Invalid member data: {}",e.getMessage());
         }
 
-        System.out.println("\nSwitch expressions:");
-        System.out.println(FitnessUtils.specialtyDescription(trainer.specialty()));
-        System.out.println(FitnessUtils.membershipAccess(pass.type()));
+        if(!members.isEmpty() && !trainers.isEmpty()) {
+            Member member=members.get(0);
+            Trainer trainer=trainers.get(0);
 
-        System.out.println("\nInvalid record:");
-        try {
-            new Member("10002","Kate",LocalDate.now().minusYears(10));
-        } catch(IllegalArgumentException e) {
-            System.out.println(e.getMessage());
+            MembershipPass pass=new MembershipPass(
+                    "P01",member,MembershipType.PREMIUM,
+                    LocalDate.of(2026,12,1),
+                    LocalDate.of(2026,12,31),1500);
+
+            log.info("Created membership pass: {}",pass);
+
+            WorkoutSession session=new WorkoutSession(
+                    trainer,pass,LocalDate.of(2026,12,10),60);
+
+            log.info("Created workout session: {}",session);
+
+            System.out.println("\nDomain validation:");
+            try {
+                new WorkoutSession(trainer,pass,LocalDate.of(2026,12,10),10);
+            } catch(IllegalArgumentException e) {
+                log.warn("Invalid workout session: {}",e.getMessage());
+            }
+
+            System.out.println("\nPass duration: "+FitnessUtils.passDurationDays(pass));
+            System.out.println("Price per day: "+FitnessUtils.formatMoney(FitnessUtils.pricePerDay(pass)));
         }
 
-        try {
-            new WorkoutSession(trainer,pass,LocalDate.of(2026,12,10),10);
-        } catch(IllegalArgumentException e) {
-            System.out.println(e.getMessage());
-        }
-
-        System.out.println("\nRecord comparison:");
-        Member member2=new Member("10001","Anna Smith",LocalDate.of(2003,5,15));
-
-        System.out.println("==: "+(member==member2));
-        System.out.println("equals: "+member.equals(member2));
-        System.out.println("hashCode: "+(member.hashCode()==member2.hashCode()));
-
-        System.out.println("\nCalculations:");
-        System.out.println("Pass duration: "+FitnessUtils.passDurationDays(pass)+" days");
-        System.out.println("Price per day: "+FitnessUtils.formatMoney(FitnessUtils.pricePerDay(pass))+" UAH");
+        log.info("Application finished successfully");
     }
 }
