@@ -1,8 +1,6 @@
 package ua.fitness.storage;
 
 import com.fasterxml.jackson.databind.*;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
@@ -15,14 +13,7 @@ public class FileStorage<T> {
     }
 
     private ObjectMapper mapper(Path file) {
-        ObjectMapper mapper=switch(DataFormat.fromPath(file)) {
-            case JSON -> new ObjectMapper();
-            case YAML -> new ObjectMapper(new YAMLFactory());
-        };
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        mapper.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
-        return mapper;
+        return MapperFactory.create(DataFormat.fromPath(file));
     }
 
     List<JsonNode> readRows(Path file) throws IOException {

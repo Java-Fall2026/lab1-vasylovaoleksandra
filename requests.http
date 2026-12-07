@@ -1,0 +1,129 @@
+@host=http://127.0.0.1:8080
+
+### GET members - 200
+GET {{host}}/api/members
+
+### GET member - 200
+GET {{host}}/api/members/10001
+
+### POST member - 201
+POST {{host}}/api/members
+Content-Type: application/json
+
+{
+  "taxId":"90001",
+  "fullName":"Олена Коваль",
+  "birthDate":"2000-05-15"
+}
+
+### Duplicate - 409
+POST {{host}}/api/members
+Content-Type: application/json
+
+{
+  "taxId":"90001",
+  "fullName":"Олена Коваль",
+  "birthDate":"2000-05-15"
+}
+
+### PUT member - 200
+PUT {{host}}/api/members/90001
+Content-Type: application/json
+
+{
+  "taxId":"90001",
+  "fullName":"Олена Петренко",
+  "birthDate":"2000-05-15"
+}
+
+### Filtering and sorting
+GET {{host}}/api/members?name=Anna&from=1990-01-01&sort=name&order=ASC&limit=5&offset=0
+
+### Members summary
+GET {{host}}/api/members/summary
+
+### GET passes - 200
+GET {{host}}/api/passes
+
+### GET pass - 200
+GET {{host}}/api/passes/P01
+
+### POST pass - 201
+POST {{host}}/api/passes
+Content-Type: application/json
+
+{
+  "passCode":"P99",
+  "member":{
+    "taxId":"90001",
+    "fullName":"Олена Петренко",
+    "birthDate":"2000-05-15"
+  },
+  "type":"PREMIUM",
+  "startDate":"2026-12-01",
+  "endDate":"2026-12-31",
+  "price":1500
+}
+
+### PUT pass - 200
+PUT {{host}}/api/passes/P99
+Content-Type: application/json
+
+{
+  "passCode":"P99",
+  "member":{
+    "taxId":"90001",
+    "fullName":"Олена Петренко",
+    "birthDate":"2000-05-15"
+  },
+  "type":"PREMIUM",
+  "startDate":"2026-12-01",
+  "endDate":"2026-12-31",
+  "price":1800
+}
+
+### Filtering passes
+GET {{host}}/api/passes?type=PREMIUM&minPrice=1000&maxPrice=2000&sort=price&order=DESC&limit=5&offset=0
+
+### Passes summary
+GET {{host}}/api/passes/summary
+
+### Validation - 400
+POST {{host}}/api/members
+Content-Type: application/json
+
+{
+  "taxId":"",
+  "fullName":"",
+  "birthDate":"2020-01-01"
+}
+
+### Broken JSON - 400
+POST {{host}}/api/members
+Content-Type: application/json
+
+{"taxId":
+
+### Unknown parameter - 400
+GET {{host}}/api/members?unknown=1
+
+### Invalid pagination - 400
+GET {{host}}/api/members?limit=-1
+
+### Missing object - 404
+GET {{host}}/api/members/UNKNOWN
+
+### Method not allowed - 405
+PATCH {{host}}/api/members
+
+### Invalid content type - 415
+POST {{host}}/api/members
+Content-Type: text/plain
+
+test
+
+### DELETE pass - 204
+DELETE {{host}}/api/passes/P99
+
+### DELETE member - 204
+DELETE {{host}}/api/members/90001

@@ -14,9 +14,12 @@ public class GenericRepository<T> {
         this.extractor=Objects.requireNonNull(extractor);
     }
 
-    public boolean add(T object) {
-        Objects.requireNonNull(object);
-        String id=extractor.extract(object);
+    public String identityOf(T item) {
+        return Objects.requireNonNull(extractor.extract(Objects.requireNonNull(item)));
+    }
+
+    public synchronized boolean add(T object) {
+        String id=identityOf(object);
         if(items.containsKey(id)) {
             log.warn("Duplicate identity: {}",id);
             return false;
@@ -26,11 +29,19 @@ public class GenericRepository<T> {
         return true;
     }
 
-    public boolean remove(T object) {
-        return removeByIdentity(extractor.extract(object));
+    public synchronized boolean replace(T item) {
+        String id=identityOf(item);
+        if(!items.containsKey(id)) return false;
+        items.put(id,item);
+        log.info("Replaced object: {}",id);
+        return true;
     }
 
-    public boolean removeByIdentity(String id) {
+    public boolean remove(T object) {
+        return removeByIdentity(identityOf(object));
+    }
+
+    public synchronized boolean removeByIdentity(String id) {
         if(items.remove(id)!=null) {
             log.info("Removed object: {}",id);
             return true;
@@ -39,7 +50,7 @@ public class GenericRepository<T> {
         return false;
     }
 
-    public List<T> getAll() {
+    public synchronized List<T> getAll() {
         return new ArrayList<>(items.values());
     }
 
@@ -48,12 +59,12 @@ public class GenericRepository<T> {
     }
 
     public Stream<T> stream() {
-        return items.values().stream();
+        return getAll().stream();
     }
 
     public Optional<T> findByIdentity(String id) {
         Optional<T> result=stream()
-                .filter(x->Objects.equals(extractor.extract(x),id))
+                .filter(x->Objects.equals(identityOf(x),id))
                 .findFirst();
         logSearch("Identity "+id,result.isEmpty()?0:1);
         return result;
@@ -71,7 +82,7 @@ public class GenericRepository<T> {
 
     public List<T> findAllSortedByIdentity(SortOrder order) {
         Objects.requireNonNull(order);
-        Comparator<T> comparator=Comparator.comparing(extractor::extract);
+        Comparator<T> comparator=Comparator.comparing(this::identityOf);
         if(order==SortOrder.DESC)
             comparator=comparator.reversed();
         return findAllSorted(comparator,"Identity "+order);
