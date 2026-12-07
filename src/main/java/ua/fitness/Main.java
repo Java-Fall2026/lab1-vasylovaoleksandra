@@ -2,9 +2,11 @@ package ua.fitness;
 
 import ua.fitness.model.*;
 import ua.fitness.repository.*;
+import ua.fitness.storage.*;
+import jakarta.validation.*;
 import java.time.LocalDate;
-import java.util.*;
-import java.util.stream.Stream;
+import java.io.IOException;
+import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,89 +14,50 @@ public class Main {
     private static final Logger log=LoggerFactory.getLogger(Main.class);
 
     public static void main(String[] args) {
-        MemberRepository members=new MemberRepository();
-        MembershipPassRepository passes=new MembershipPassRepository();
+        try(ValidatorFactory factory=Validation.buildDefaultValidatorFactory()) {
+            AppConfig config=AppConfig.load();
+            DataLoader loader=new DataLoader(factory.getValidator());
 
-        Member m1=new Member("10001","Anna Smith",LocalDate.of(2003,5,15));
-        Member m2=new Member("10002","Anna Smith",LocalDate.of(2001,3,10));
-        Member m3=new Member("10003","Kate Green",LocalDate.of(2000,6,12));
+            MemberRepository members=new MemberRepository();
+            MembershipPassRepository passes=new MembershipPassRepository();
 
-        LocalDate start=LocalDate.of(2026,12,1);
-        LocalDate end=LocalDate.of(2026,12,31);
+            FileStorage<Member> memberStorage=new FileStorage<>(Member.class);
+            FileStorage<MembershipPass> passStorage=new FileStorage<>(MembershipPass.class);
 
-        members.add(m3);
-        members.add(m2);
-        members.add(m1);
+            System.out.println("\nЗавантаження клієнтів:");
+            printResult(loader.load(config.getPath("members.file"),memberStorage,members));
 
-        passes.add(new MembershipPass("P03",m3,MembershipType.STUDENT,start,end,800));
-        passes.add(new MembershipPass("P02",m2,MembershipType.PREMIUM,start,end,1200.25));
-        passes.add(new MembershipPass("P01",m1,MembershipType.PREMIUM,start,end,1200.75));
-        passes.add(new MembershipPass("P04",m3,MembershipType.STANDARD,start,end,1200.50));
+            System.out.println("\nЗавантаження абонементів:");
+            printResult(loader.load(config.getPath("passes.file"),passStorage,passes));
 
-        System.out.println("\nПриродний порядок:");
-        System.out.println(members.findAllSorted(Comparator.naturalOrder(),"Natural order"));
-        System.out.println(passes.findAllSorted(Comparator.naturalOrder(),"Natural order"));
+            System.out.println("\nПеревірка пошкодженого файлу:");
+            printResult(loader.load(config.getPath("broken.file"),memberStorage,new MemberRepository()));
 
-        System.out.println("\nСортування клієнтів:");
-        System.out.println(members.sortByName());
-        System.out.println(members.sortByBirthDate());
+            System.out.println("\nЗміна репозиторію:");
+            members.add(new Member("20001","New Member",LocalDate.of(2000,5,10)));
 
-        System.out.println("\nСортування абонементів:");
-        System.out.println(passes.sortByPrice());
-        System.out.println(passes.sortByTypeAndPrice());
+            Path output=config.getPath("members.output");
+            memberStorage.save(output,members.findAll());
+            log.info("Saved {} members to {}",members.findAll().size(),output);
 
-        System.out.println("\nСортування за ідентифікатором:");
-        System.out.println(members.findAllSortedByIdentity(SortOrder.ASC));
-        System.out.println(members.findAllSortedByIdentity(SortOrder.DESC));
+            System.out.println("\nПовторне завантаження:");
+            MemberRepository restored=new MemberRepository();
+            printResult(loader.load(output,memberStorage,restored));
 
-        System.out.println("\nTreeSet:");
-        Set<Member> set=new TreeSet<>(Comparator.comparing(Member::fullName));
-        set.add(m1);
-        set.add(m2);
-        System.out.println("equals: "+m1.equals(m2));
-        System.out.println("Кількість елементів: "+set.size());
+            System.out.println("Дані збігаються: "+members.findAll().equals(restored.findAll()));
 
-        System.out.println("\nПошук клієнтів:");
-        System.out.println(members.findByName("Anna"));
-        System.out.println(members.findByBirthDate(
-                LocalDate.of(2000,1,1),LocalDate.of(2002,12,31)));
-        System.out.println(members.findByNameAndDate("Anna",
-                LocalDate.of(2000,1,1),LocalDate.of(2002,12,31)));
-
-        System.out.println("\nПошук абонементів:");
-        System.out.println(passes.findByMemberName("Anna"));
-        System.out.println(passes.findByPrice(1200,1300));
-        System.out.println(passes.findByTypeAndPrice(MembershipType.PREMIUM,1200.50,1300));
-
-        System.out.println("\nУнікальні імена:");
-        System.out.println(members.uniqueNames(2));
-
-        System.out.println("\nПошук одного об'єкта:");
-        System.out.println(members.findFirstByName("Kate Green")
-                .map(Member::fullName).orElse("Не знайдено"));
-        System.out.println(members.findFirstByName("Unknown")
-                .map(Member::fullName).orElse("Не знайдено"));
-
-        System.out.println("\nГрупування:");
-        System.out.println(passes.groupByType());
-        System.out.println(passes.countByType());
-
-        System.out.println("\nЗагальна вартість:");
-        System.out.println(passes.totalPrice());
-
-        System.out.println("\nАгрегація порожньої колекції:");
-        System.out.println(new MembershipPassRepository().totalPrice());
-
-        System.out.println("\nПовторне використання стріму:");
-        Stream<Member> stream=members.stream();
-        System.out.println(stream.count());
-
-        try {
-            System.out.println(stream.count());
-        } catch(IllegalStateException e) {
-            log.error("Stream already consumed: {}",e.getMessage());
+            log.info("Application finished successfully");
+        } catch(IOException | IllegalArgumentException e) {
+            log.error("Application error",e);
         }
+    }
 
-        log.info("Application finished successfully");
+    private static void printResult(LoadResult result) {
+        System.out.println("Прочитано: "+result.read());
+        System.out.println("Додано: "+result.added());
+        System.out.println("Відкинуто: "+result.rejected().size());
+
+        result.rejected().forEach(r->
+                System.out.println("Запис "+r.number()+": "+r.problems()));
     }
 }

@@ -1,17 +1,36 @@
 package ua.fitness.model;
 
-import ua.fitness.util.FitnessUtils;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import ua.fitness.validation.ValidPassDates;
 import java.time.LocalDate;
 import java.util.Comparator;
 
-public record MembershipPass(String passCode,Member member,MembershipType type,LocalDate startDate,LocalDate endDate,double price) implements Comparable<MembershipPass> {
+@ValidPassDates
+public record MembershipPass(
+        @NotBlank(message="Код абонемента не може бути порожнім")
+        String passCode,
+        @NotNull(message="Клієнт обов'язковий")
+        @Valid
+        Member member,
+        @NotNull(message="Тип абонемента обов'язковий")
+        MembershipType type,
+        @NotNull(message="Дата початку обов'язкова")
+        LocalDate startDate,
+        @NotNull(message="Дата завершення обов'язкова")
+        LocalDate endDate,
+        @Positive(message="Ціна має бути більшою за нуль")
+        double price
+) implements Comparable<MembershipPass> {
     public MembershipPass {
-        passCode=FitnessUtils.requireNotBlank(passCode,"Pass code");
-        member=FitnessUtils.requireNotNull(member,"Member");
-        type=FitnessUtils.requireNotNull(type,"Type");
-        startDate=FitnessUtils.requireNotNull(startDate,"Start date");
-        endDate=FitnessUtils.validateEndDate(startDate,endDate);
-        price=FitnessUtils.requirePositive(price,"Price");
+        if(passCode!=null) passCode=passCode.trim();
+    }
+
+    @JsonIgnore
+    @AssertTrue(message="Ціна має бути скінченним числом")
+    public boolean isFinitePrice() {
+        return Double.isFinite(price);
     }
 
     @Override
