@@ -1,14 +1,29 @@
 package ua.fitness.model;
 
-import ua.fitness.util.FitnessUtils;
+import jakarta.validation.constraints.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.LocalDate;
 import java.util.Comparator;
 
-public record Member(String taxId,String fullName,LocalDate birthDate) implements Comparable<Member> {
+public record Member(
+        @NotBlank(message="Ідентифікатор не може бути порожнім")
+        String taxId,
+        @NotBlank(message="Ім'я не може бути порожнім")
+        @Size(max=120,message="Ім'я має містити не більше 120 символів")
+        String fullName,
+        @NotNull(message="Дата народження обов'язкова")
+        @Past(message="Дата народження має бути в минулому")
+        LocalDate birthDate
+) implements Comparable<Member> {
     public Member {
-        taxId=FitnessUtils.requireNotBlank(taxId,"Tax ID");
-        fullName=FitnessUtils.requireNotBlank(fullName,"Full name");
-        birthDate=FitnessUtils.validateBirthDate(birthDate);
+        if(taxId!=null) taxId=taxId.trim();
+        if(fullName!=null) fullName=fullName.trim();
+    }
+
+    @JsonIgnore
+    @AssertTrue(message="Клієнту має бути щонайменше 16 років")
+    public boolean isOldEnough() {
+        return birthDate==null || !birthDate.isAfter(LocalDate.now().minusYears(16));
     }
 
     @Override
